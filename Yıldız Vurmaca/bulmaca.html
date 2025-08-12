@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kelime Bulmaca</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 20px 10px;
+      background-color: #f8f8f8;
+      margin: 0;
+    }
+
+    h1 {
+      font-size: 24px;
+      margin-bottom: 20px;
+    }
+
+    #word-list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 20px;
+      gap: 8px;
+    }
+
+    .word-btn {
+      background-color: #eee;
+      padding: 8px 15px;
+      font-weight: bold;
+      border-radius: 5px;
+      font-size: 16px;
+      border: none;
+      cursor: default;
+    }
+
+    .word-btn.found {
+      background-color: #4caf50;
+      color: white;
+      text-decoration: line-through;
+    }
+
+    #puzzle-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      width: 100%;
+      max-width: 400px;
+      margin: 0 auto;
+      gap: 0; /* Harfler bitişik */
+      border: 1px solid #ccc;
+    }
+
+    .letter-cell {
+      aspect-ratio: 1;
+      width: 100%;
+      border: 1px solid #555;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: bold;
+      background-color: #fff;
+      cursor: pointer;
+      user-select: none;
+      font-size: 4vw;
+      box-sizing: border-box;
+    }
+
+    .letter-cell:hover {
+      background-color: #d0eaff;
+    }
+
+    .letter-cell.selected,
+    .letter-cell.found {
+      background-color: #4caf50;
+      color: white;
+    }
+
+    #congrats-message {
+      display: none;
+      font-size: 20px;
+      font-weight: bold;
+      color: green;
+      margin-top: 30px;
+    }
+
+    @media (min-width: 600px) {
+      .letter-cell {
+        font-size: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Kelime Bulmaca</h1>
+  <div id="word-list"></div>
+  <div id="puzzle-grid"></div>
+  <div id="congrats-message">TEBRİKLER, OYUNU KAZANDINIZ!</div>
+
+  <script>
+    const words = ["PLATE", "FORK", "SPOON", "KNİFE", "MEAT", "FİSH", "EAT", "WASH"];
+    const puzzle = [
+      ['F', 'P', 'V', 'L', 'W', 'E', 'F', 'T','T','F'],
+      ['R', 'L', 'E', 'A', 'A', 'F', 'O', 'R','M','İ'],
+      ['M', 'A', 'F', 'O', 'S', 'M', 'R', 'R','S','S'],
+      ['W', 'T', 'O', 'İ', 'H', 'L', 'M', 'Q','S','H'],
+      ['E', 'E', 'L', 'Q', 'W', 'X', 'M', 'D','W','L'],
+      ['S', 'B', 'İ', 'K', 'N', 'İ', 'F', 'E','İ','E'],
+      ['P', 'E', 'M', 'M', 'E', 'R', 'A', 'R','M','A'],
+      ['O', 'R', 'E', 'R', 'M', 'E', 'A', 'T','T','R'],
+      ['O', 'Q', 'A', 'O', 'A', 'A', 'B', 'T','G','N'],
+      ['N', 'E', 'T', 'F', 'G', 'R', 'F', 'O','R','K']
+    ];
+
+    const wordListDiv = document.getElementById('word-list');
+    const grid = document.getElementById('puzzle-grid');
+    const foundWords = new Set();
+    const cells = [];
+
+    words.forEach(word => {
+      const span = document.createElement('span');
+      span.textContent = word;
+      span.classList.add('word-btn');
+      span.dataset.word = word;
+      wordListDiv.appendChild(span);
+    });
+
+    puzzle.forEach((row, r) => {
+      cells[r] = [];
+      row.forEach((letter, c) => {
+        const cell = document.createElement('div');
+        cell.classList.add('letter-cell');
+        cell.textContent = letter;
+        cell.dataset.letter = letter.toUpperCase();
+        cell.dataset.row = r;
+        cell.dataset.col = c;
+        grid.appendChild(cell);
+        cells[r][c] = cell;
+      });
+    });
+
+    let selectedCells = [];
+    let currentWord = null;
+    let currentWordPositions = null;
+    let nextLetterIndex = 0;
+
+    grid.addEventListener('click', e => {
+      if (!e.target.classList.contains('letter-cell')) return;
+      const cell = e.target;
+      if (cell.classList.contains('found')) return;
+
+      if (!currentWord) {
+        const matchedWordData = findWordForCell(cell);
+        if (!matchedWordData) return;
+
+        currentWord = matchedWordData.word;
+        currentWordPositions = matchedWordData.positions;
+        nextLetterIndex = 0;
+
+        if (!isCellAtIndex(cell, currentWordPositions, nextLetterIndex)) {
+          currentWord = null;
+          currentWordPositions = null;
+          return;
+        }
+      }
+
+      if (!isCellAtIndex(cell, currentWordPositions, nextLetterIndex)) return;
+      if (cell.classList.contains('selected')) return;
+
+      cell.classList.add('selected');
+      selectedCells.push(cell);
+      nextLetterIndex++;
+
+      if (nextLetterIndex === currentWord.length) {
+        markWordFound(currentWord, currentWordPositions);
+        resetSelection();
+      }
+    });
+
+    function isCellAtIndex(cell, positions, index) {
+      const [r, c] = positions[index];
+      return Number(cell.dataset.row) === r && Number(cell.dataset.col) === c;
+    }
+
+    function resetSelection() {
+      selectedCells.forEach(c => c.classList.remove('selected'));
+      selectedCells = [];
+      currentWord = null;
+      currentWordPositions = null;
+      nextLetterIndex = 0;
+    }
+
+    function markWordFound(word, positions) {
+      const spans = wordListDiv.querySelectorAll('span');
+      spans.forEach(span => {
+        if (span.dataset.word === word) {
+          span.classList.add('found');
+        }
+      });
+
+      positions.forEach(([r, c]) => {
+        const cell = cells[r][c];
+        cell.classList.add('found');
+        cell.classList.remove('selected');
+      });
+
+      foundWords.add(word);
+      if (foundWords.size === words.length) {
+        document.getElementById("congrats-message").style.display = "block";
+      }
+    }
+
+    function normalizeChar(char) {
+      const map = {
+        'İ': 'I', 'I': 'I', 'Ş': 'S', 'Ğ': 'G', 'Ü': 'U', 'Ö': 'O', 'Ç': 'C',
+        'ı': 'i', 'ş': 's', 'ğ': 'g', 'ü': 'u', 'ö': 'o', 'ç': 'c'
+      };
+      const upper = char.toUpperCase();
+      return map[upper] || upper;
+    }
+
+    function findWordPositions(word) {
+      const directions = [
+        [0,1],  [0,-1], [1,0], [-1,0],
+        [1,1],  [1,-1], [-1,1], [-1,-1]
+      ];
+      const foundPositions = [];
+      const rows = puzzle.length;
+      const cols = puzzle[0].length;
+      word = word.toUpperCase();
+
+      for(let r=0; r<rows; r++) {
+        for(let c=0; c<cols; c++) {
+          for (const dir of directions) {
+            let path = [];
+            let rr = r, cc = c;
+            for(let i=0; i<word.length; i++) {
+              if(rr<0 || cc<0 || rr>=rows || cc>=cols) break;
+              if(normalizeChar(puzzle[rr][cc]) !== normalizeChar(word[i])) break;
+              path.push([rr,cc]);
+              rr += dir[0];
+              cc += dir[1];
+            }
+            if(path.length === word.length) {
+              foundPositions.push(path);
+            }
+          }
+        }
+      }
+      return foundPositions;
+    }
+
+    function findWordForCell(cell) {
+      const r = Number(cell.dataset.row);
+      const c = Number(cell.dataset.col);
+      for (const word of words) {
+        const positionsList = findWordPositions(word);
+        for (const positions of positionsList) {
+          const [firstR, firstC] = positions[0];
+          if (r === firstR && c === firstC && !foundWords.has(word)) {
+            return { word, positions };
+          }
+        }
+      }
+      return null;
+    }
+  </script>
+</body>
+</html>
