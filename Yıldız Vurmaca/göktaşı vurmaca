@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tıklama Oyunu</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-image: url("yildizliuzay.jpeg");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      margin: 0;
+      font-family: sans-serif;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    #startBtn
+               {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 1em 2em;
+      font-size: 1.5em;
+      cursor: pointer;
+      z-index: 10;
+      background-color: #333;
+      color: white;
+      border: none;
+      border-radius: 10px;
+    }
+
+     #restartBtn {
+   display: none;
+  margin-top: 20px;
+  white-space: nowrap;
+  width: auto;
+  
+  padding: 1em 2em;
+  font-size: 22px;
+  cursor: pointer;
+  background-color: #333;
+  color: white;
+  border: none;
+  border-radius: 10px;
+
+    }
+
+    #gameArea {
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .circle {
+      position: absolute;
+      top: 0;
+      font-size: 50px;
+      color: yellow;
+      user-select: none;
+      animation: fall 5s linear forwards;
+      cursor: pointer;
+    }
+
+    #timer {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      color: white;
+      font-size: 24px;
+      background: rgba(0, 0, 0, 0.5);
+      padding: 0.3em 0.8em;
+      border-radius: 10px;
+      z-index: 10;
+    }
+
+    #score {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      color: white;
+      font-size: 24px;
+      background: rgba(0, 0, 0, 0.5);
+      padding: 0.3em 0.8em;
+      border-radius: 10px;
+      z-index: 10;
+    }
+
+    #gameOverMessage {
+      position: absolute;
+      top: 45%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 2em;
+      color: white;
+      background-color: rgba(0, 0, 0, 0.7);
+      padding: 1em 2em;
+      border-radius: 15px;
+      display: none;
+      z-index: 20;
+      text-align: center;
+    }
+
+    #restartBtn {
+      display: none;
+      margin-top: 20px;
+    }
+
+    @keyframes fall {
+      to {
+        top: 100vh;
+      }
+    }
+
+    @media (max-width: 768px) {
+      #startBtn,
+      #restartBtn {
+        font-size: 5vw;
+        padding: 3vw 6vw;
+      }
+
+      .circle {
+        font-size: 32px;
+      }
+
+      #timer,
+      #score {
+        font-size: 5vw;
+      }
+
+      #gameOverMessage {
+        font-size: 5vw;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .circle {
+        font-size: 28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <button id="startBtn">Oyuna Başla</button>
+  <div id="gameArea"></div>
+  <div id="timer">Süre: 60</div>
+  <div id="score">Puan: 0</div>
+  <div id="gameOverMessage">
+    Oyun Bitti!
+    <br />
+    <button id="restartBtn">Yeniden Başla</button>
+  </div>
+
+  <script>
+    const startBtn = document.getElementById("startBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const gameArea = document.getElementById("gameArea");
+    const timerDisplay = document.getElementById("timer");
+    const scoreDisplay = document.getElementById("score");
+    const gameOverMessage = document.getElementById("gameOverMessage");
+
+    let countdown = 60;
+    let countdownInterval;
+    let spawnInterval;
+    let score = 0;
+
+    startBtn.addEventListener("click", () => {
+      startBtn.style.display = "none";
+      startGame();
+    });
+
+    restartBtn.addEventListener("click", () => {
+      restartBtn.style.display = "none";
+      gameOverMessage.style.display = "none";
+      startGame();
+    });
+
+    function startGame() {
+      countdown = 10;
+      score = 0;
+      timerDisplay.textContent = `Süre: ${countdown}`;
+      scoreDisplay.textContent = `Puan: ${score}`;
+      timerDisplay.style.display = "block";
+      scoreDisplay.style.display = "block";
+
+      clearInterval(spawnInterval);
+      clearInterval(countdownInterval);
+      clearCircles();
+
+      spawnInterval = setInterval(spawnCircle, 800);
+
+      countdownInterval = setInterval(() => {
+        countdown--;
+        timerDisplay.textContent = `Süre: ${countdown}`;
+        if (countdown <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function endGame() {
+      clearInterval(spawnInterval);
+      clearInterval(countdownInterval);
+      timerDisplay.style.display = "none";
+      scoreDisplay.style.display = "none";
+
+      gameOverMessage.style.display = "block";
+      restartBtn.style.display = "inline-block";
+    }
+
+    function clearCircles() {
+      const allCircles = document.querySelectorAll(".circle");
+      allCircles.forEach((c) => c.remove());
+    }
+
+    function spawnCircle() {
+      const circle = document.createElement("div");
+      circle.classList.add("circle");
+      circle.textContent = "☆";
+
+      const circleSize = 40;
+      const maxX = window.innerWidth - circleSize;
+      const randomX = Math.floor(Math.random() * maxX);
+      circle.style.left = randomX + "px";
+
+      gameArea.appendChild(circle);
+
+      function removeCircle() {
+        circle.removeEventListener("click", removeCircle);
+        circle.removeEventListener("touchstart", removeCircle);
+        circle.remove();
+        // Puan arttır
+        score++;
+        scoreDisplay.textContent = `Puan: ${score}`;
+      }
+
+      circle.addEventListener("click", removeCircle);
+      circle.addEventListener("touchstart", removeCircle);
+
+      setTimeout(() => {
+        if (circle.parentElement) {
+          circle.remove();
+        }
+      }, 5000);
+    }
+  </script>
+</body>
+</html>
